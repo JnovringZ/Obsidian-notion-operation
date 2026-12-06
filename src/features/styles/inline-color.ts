@@ -1,7 +1,7 @@
 import { EditorState, type Text } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { cachedColorTagPairs, type TagPair } from "../../shared/markdown/inline-tags";
-import type { SlashColor as PaletteColor } from "../slash-commands";
+type PaletteColor = string;
 
 export interface MathRange { from: number; to: number; bodyFrom: number; bodyTo: number; display: boolean }
 

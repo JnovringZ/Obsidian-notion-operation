@@ -5,6 +5,7 @@ import { t } from "../../shared/i18n";
 import { findColorTagPairs } from "../../shared/markdown/inline-tags";
 import { guard } from "../../shared/editor/safe-build";
 import { STYLE_HUES } from "../styles/presets";
+import { FACTION_COLORS, type FactionColor } from "../styles/faction-colors";
 
 /* Block colour: a whole block's text colour or background, as Notion's
  * block menu sets it. Both are plain Markdown/HTML the note keeps:
@@ -31,7 +32,7 @@ import { STYLE_HUES } from "../styles/presets";
  * block colour there. Nothing here imports main.ts (it imports
  * src/features). */
 
-export type BlockHue = (typeof STYLE_HUES)[number];
+export type BlockHue = (typeof STYLE_HUES)[number] | FactionColor;
 
 /** Every line of a block with a background carries this class. */
 export const BLOCK_BG_CLASS = "nf-blk-bg";
@@ -47,6 +48,8 @@ export const COLOR_LABEL_KEYS: Record<BlockHue, string> = {
   blue: "Blue",
   purple: "Purple",
   pink: "Pink",
+  cyberacme: "CyberAcme", nucaloric: "NuCaloric", traxus: "Traxus",
+  mida: "MIDA", arachne: "Arachne", sekiguchi: "Sekiguchi Genetics",
 };
 
 /** "nf-blk-blue": the marker's class, and the hue class of the tinted lines. */
@@ -54,7 +57,7 @@ export function blockBgClass(hue: BlockHue): string {
   return "nf-blk-" + hue;
 }
 
-const HUE_GROUP = STYLE_HUES.join("|");
+const HUE_GROUP = [...STYLE_HUES, ...FACTION_COLORS.map((color) => color.id)].join("|");
 /** The marker where it counts: at the end of the line, before an optional
  * block id and trailing whitespace, or before a hard break's backslash.
  * Anywhere else (inside inline code, in the middle of a sentence) it is

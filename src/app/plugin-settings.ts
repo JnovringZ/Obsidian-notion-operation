@@ -13,6 +13,7 @@ import {
 import { applyBodyStyle, computeBodyStyle } from "../features/styles";
 import type { BodyStyle, NoteStyleHost, NoteStyleSettings } from "../features/styles";
 import { t } from "../shared/i18n";
+import { FACTION_COLOR_IDS } from "../features/styles/faction-colors";
 
 export function createPluginSettingsController(deps: Record<string, any>) {
   const {
@@ -141,6 +142,7 @@ export function createPluginSettingsController(deps: Record<string, any>) {
     return plugin.saveData({
       ...state,
       ...plugin.savedData,
+      marathonFactionColors: state.marathonFactionColors,
       lastTextColor: state.lastTextColor,
       lastHighlightColor: state.lastHighlightColor,
       lastSeenVersion: state.lastSeenVersion,
@@ -159,7 +161,7 @@ export function createPluginSettingsController(deps: Record<string, any>) {
       kind === "color" ? plugin.settings.lastTextColor : plugin.settings.lastHighlightColor,
       kind
     );
-    if (!last || view.state.selection.main.empty) {
+    if (!last || (!plugin.settings.marathonFactionColors && FACTION_COLOR_IDS.includes(last as any)) || view.state.selection.main.empty) {
       new Notice(t("Pick a color from the toolbar first"));
       return;
     }
@@ -167,7 +169,7 @@ export function createPluginSettingsController(deps: Record<string, any>) {
       applyDefaultHighlight(view);
       return;
     }
-    const index = PALETTE_COLORS.indexOf(last);
+    const index = [...PALETTE_COLORS, ...FACTION_COLOR_IDS].indexOf(last as any);
     if (kind === "color") applyTextColor(view, textColors()[index]);
     else applyHighlightColor(view, backgroundColors()[index]);
   }

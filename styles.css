@@ -4445,3 +4445,117 @@ body:has(.multitabs:hover) .tooltip { display: none !important; }
 .multitabs-label-editor__error:empty { display: none; }
 .multitabs__diagnostic { white-space: normal; }
 .multitabs__diagnostic-source { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+
+/* Selection toolbar: the ten actions form two stable rows. */
+.nf-toolbar-main {
+  grid-template-columns: repeat(5, 36px);
+  gap: 2px;
+}
+.nf-toolbar-main button.nf-toolbar-btn {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-normal);
+}
+.nf-toolbar-main button.nf-toolbar-btn:hover,
+.nf-toolbar-main button.nf-toolbar-btn.is-open {
+  background: var(--background-modifier-hover);
+}
+.nf-toolbar-main button.nf-toolbar-btn.is-active { color: var(--interactive-accent); }
+.nf-toolbar-main button.nf-toolbar-btn:disabled:hover { background: transparent; }
+.nf-toolbar-main .nf-toolbar-btn svg { width: 19px; height: 19px; }
+.nf-faction-sep {
+  flex-basis: 100%;
+  width: 100%;
+  height: 1px;
+  margin: 4px 0;
+  background: var(--background-modifier-border);
+}
+
+/* Block background markers are rendered in both editor and reading views. */
+.cm-line.nf-blk-bg.nf-blk-gray, .markdown-reading-view :is(p, li, blockquote):has(> span.nf-blk-gray) { background-color: rgba(var(--nf-gray-rgb, 124,123,119), 0.18); }
+.cm-line.nf-blk-bg.nf-blk-red, .markdown-reading-view :is(p, li, blockquote):has(> span.nf-blk-red) { background-color: rgba(var(--nf-red-rgb, 181,85,77), 0.18); }
+.cm-line.nf-blk-bg.nf-blk-orange, .markdown-reading-view :is(p, li, blockquote):has(> span.nf-blk-orange) { background-color: rgba(var(--nf-orange-rgb, 184,115,51), 0.18); }
+.cm-line.nf-blk-bg.nf-blk-yellow, .markdown-reading-view :is(p, li, blockquote):has(> span.nf-blk-yellow) { background-color: rgba(var(--nf-yellow-rgb, 169,130,47), 0.18); }
+.cm-line.nf-blk-bg.nf-blk-green, .markdown-reading-view :is(p, li, blockquote):has(> span.nf-blk-green) { background-color: rgba(var(--nf-green-rgb, 78,128,96), 0.18); }
+.cm-line.nf-blk-bg.nf-blk-cyan, .markdown-reading-view :is(p, li, blockquote):has(> span.nf-blk-cyan) { background-color: rgba(var(--nf-cyan-rgb, 67,134,140), 0.18); }
+.cm-line.nf-blk-bg.nf-blk-blue, .markdown-reading-view :is(p, li, blockquote):has(> span.nf-blk-blue) { background-color: rgba(var(--nf-blue-rgb, 74,124,166), 0.18); }
+.cm-line.nf-blk-bg.nf-blk-purple, .markdown-reading-view :is(p, li, blockquote):has(> span.nf-blk-purple) { background-color: rgba(var(--nf-purple-rgb, 127,98,163), 0.18); }
+.cm-line.nf-blk-bg.nf-blk-pink, .markdown-reading-view :is(p, li, blockquote):has(> span.nf-blk-pink) { background-color: rgba(var(--nf-pink-rgb, 168,84,128), 0.18); }
+.cm-line.nf-blk-bg.nf-blk-cyberacme, .markdown-reading-view :is(p, li, blockquote):has(> span.nf-blk-cyberacme) { background-color: rgba(var(--nf-cyberacme-rgb, 200,255,0), 0.18); }
+.cm-line.nf-blk-bg.nf-blk-nucaloric, .markdown-reading-view :is(p, li, blockquote):has(> span.nf-blk-nucaloric) { background-color: rgba(var(--nf-nucaloric-rgb, 240,0,131), 0.18); }
+.cm-line.nf-blk-bg.nf-blk-traxus, .markdown-reading-view :is(p, li, blockquote):has(> span.nf-blk-traxus) { background-color: rgba(var(--nf-traxus-rgb, 255,90,36), 0.18); }
+.cm-line.nf-blk-bg.nf-blk-mida, .markdown-reading-view :is(p, li, blockquote):has(> span.nf-blk-mida) { background-color: rgba(var(--nf-mida-rgb, 215,123,255), 0.18); }
+.cm-line.nf-blk-bg.nf-blk-arachne, .markdown-reading-view :is(p, li, blockquote):has(> span.nf-blk-arachne) { background-color: rgba(var(--nf-arachne-rgb, 245,34,34), 0.18); }
+.cm-line.nf-blk-bg.nf-blk-sekiguchi, .markdown-reading-view :is(p, li, blockquote):has(> span.nf-blk-sekiguchi) { background-color: rgba(var(--nf-sekiguchi-rgb, 140,245,195), 0.18); }
+
+/* Faction colors have fixed values in light and dark themes. */
+.mjx-nf-cyberacme { color: rgb(200,255,0); }
+.mjx-nfbg-cyberacme { background-color: rgba(200,255,0, 0.18); }
+.mjx-nf-nucaloric { color: rgb(240,0,131); }
+.mjx-nfbg-nucaloric { background-color: rgba(240,0,131, 0.18); }
+.mjx-nf-traxus { color: rgb(255,90,36); }
+.mjx-nfbg-traxus { background-color: rgba(255,90,36, 0.18); }
+.mjx-nf-mida { color: rgb(215,123,255); }
+.mjx-nfbg-mida { background-color: rgba(215,123,255, 0.18); }
+.mjx-nf-arachne { color: rgb(245,34,34); }
+.mjx-nfbg-arachne { background-color: rgba(245,34,34, 0.18); }
+.mjx-nf-sekiguchi { color: rgb(140,245,195); }
+.mjx-nfbg-sekiguchi { background-color: rgba(140,245,195, 0.18); }
+
+
+/* Shared color menu: text and backgrounds occupy parallel columns. */
+.menu.nf-color-menu {
+  width: max-content;
+  min-width: 0;
+  max-width: calc(100vw - 24px);
+}
+.menu.nf-color-menu .menu-scroll {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, auto));
+  align-items: start;
+  column-gap: 8px;
+  max-height: min(calc(65vh - 14px), 426px);
+  overflow: clip;
+}
+/* Obsidian creates a group for each color section during menu.sort(). */
+.menu.nf-color-menu .menu-scroll > .menu-group {
+  min-width: 0;
+  max-height: min(calc(65vh - 14px), 426px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.menu.nf-color-menu .menu-scroll > .menu-separator:has(+ .menu-group .is-background-column) {
+  display: none;
+}
+.menu.nf-color-menu .nf-color-menu-item {
+  position: relative;
+  min-width: 0;
+  padding-right: 34px;
+}
+.menu.nf-color-menu .nf-color-menu-item.is-label { padding-right: 8px; }
+.menu.nf-color-menu .nf-color-menu-item.is-label .menu-item-icon { display: none; }
+.menu.nf-color-menu .nf-color-menu-item .menu-item-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu.nf-color-menu .nf-color-menu-item .menu-item-icon.mod-checked {
+  position: absolute;
+  right: 8px;
+}
+.menu.nf-color-menu .nf-color-menu-item.is-faction-start {
+  border-top: 1px solid var(--background-modifier-border);
+  margin-top: 4px;
+  padding-top: 5px;
+}
+.menu.nf-color-menu .nf-menu-swatch.is-bg svg {
+  fill: currentColor;
+  stroke: currentColor;
+}
+.menu.nf-color-menu .nf-menu-swatch.is-text svg { stroke: currentColor; }

@@ -24,7 +24,12 @@ export function fixDefaultTldrTitles(
   const doc = Text.of(section.text.split(/\r\n?|\n/));
   const fences = deps.cachedFences(doc);
   const emptyTitles: boolean[] = [];
-  for (let lineNo = Math.max(1, section.lineStart + 1); lineNo <= Math.min(doc.lines, section.lineEnd + 1); lineNo++) {
+  // Some render contexts supply section-local text even though lineStart
+  // and lineEnd are offsets in the full note (not offsets in text).
+  const localText = section.lineEnd >= doc.lines;
+  const first = localText ? 1 : Math.max(1, section.lineStart + 1);
+  const last = localText ? doc.lines : Math.min(doc.lines, section.lineEnd + 1);
+  for (let lineNo = first; lineNo <= last; lineNo++) {
     if (deps.fenceAt(fences, lineNo)) continue;
     const header = deps.calloutHeaderAt(doc, lineNo);
     if (header?.type !== "tl;dr") continue;

@@ -8,6 +8,8 @@ import {
   MarkdownRenderer,
   Notice,
   Plugin,
+  PluginSettingTab,
+  Setting,
   addIcon,
   editorLivePreviewField,
   htmlToMarkdown,
@@ -31,6 +33,7 @@ import { syntaxTree } from "@codemirror/language";
 import type { CompletionResult } from "@codemirror/autocomplete";
 import type { Tree } from "@lezer/common";
 import { t } from "../shared/i18n";
+import { FACTION_COLORS, FACTION_COLOR_IDS } from "../features/styles/faction-colors";
 import { createMermaidRenderer } from "../features/mermaid";
 export { mermaidViewport } from "../features/mermaid";
 import {
@@ -95,6 +98,7 @@ import { createCaptionHelpers } from "../features/blocks/caption-helpers";
 import { createBlockPageActions } from "../features/blocks/page-actions";
 import { createCalloutInteractions, createCalloutModel } from "../features/callouts";
 import { createCalloutEditor } from "../features/callouts/editor";
+import { renderedTldrTitleExtension } from "../features/callouts/rendered-title";
 import { createCalloutInputRules } from "../features/callouts/input-rules";
 import { createCalloutDragHelpers } from "../features/callouts/drag-rows";
 import type { CalloutRowElement, CalloutDomRow, NestedCalloutRepair } from "../features/callouts/drag-rows";
@@ -332,7 +336,7 @@ import {
 import { CODE_LANGUAGE_LIST, languageLabel } from "../features/code-blocks";
 import { openLanguagePicker } from "../features/code-blocks";
 import { WhatsNewModal, createTourNote, noticeLink } from "./ui/whats-new";
-import { ConfirmModal, OperationLikeSettingTab, TextPromptModal, COLOR_LABELS } from "./settings-tab";
+import { ConfirmModal, TextPromptModal, COLOR_LABELS } from "./settings-tab";
 import { createPluginSettingsController } from "./plugin-settings";
 import { createMarkdownPostProcessor } from "./markdown-postprocessor";
 import { createPluginCommandRegistrar } from "./plugin-command-registrar";
@@ -1038,7 +1042,8 @@ function openBlockMenu(
   toggleEnabled = false,
   land?: (landed: number, spanLines: number, inside?: boolean) => void,
   onHide?: () => void,
-  operations?: EditorOperationScope
+  operations?: EditorOperationScope,
+  factionColorsEnabled = false
 ) {
   return openBlockMenuFeature({
     BLOCK_MENU_OPEN_CLASS, BLOCK_MENU_OPEN_EVENT, COLOR_LABELS, COLS_TYPE, COL_TYPE,
@@ -1066,7 +1071,7 @@ function openBlockMenu(
     wrapBlockInto, cachedFences, indentWidth, splitQuoteMarkers,
     imageCaptionMeta, tableCaptionMeta, Menu,
   }, app, view, block, fences, anchor, slashCommandsEnabled, columnsEnabled,
-     toggleEnabled, land, onHide, operations);
+     toggleEnabled, land, onHide, operations, factionColorsEnabled);
 }
 
 export function makeDragHandlePlugin(plugin: OperationLikePlugin) {
@@ -1733,7 +1738,7 @@ dualFormatTools = createDualFormatTools({
   selectionTouchesHtmlPair,
 });
 inlineColorTools = createInlineColorTools({
-  paletteColors: PALETTE_COLORS,
+  paletteColors: [...PALETTE_COLORS, ...FACTION_COLOR_IDS],
   paletteTextColor,
   paletteTint,
   formatAcrossLines,
@@ -1801,10 +1806,11 @@ export default class OperationLikePlugin extends Plugin {
   noteStyleOptionsKey = "";
   /** The settings tab, so a note-style commit made outside it (the style
    *  switcher) brings its galleries in line while it shows. */
-  settingTab: OperationLikeSettingTab | null = null;
+  settingTab: import("./settings-tab").OperationLikeSettingTab | null = null;
   /** The page icon and cover (a child component, unloaded with the plugin). */
 
   async onload() {
+    addIcon("nf-inline-equation", '<g transform="scale(4.1666667)" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 14l3-1 3 7L13 4h9"/><path d="m15 10 5 6m0-6-5 6"/></g>');
     addIcon("nf-turn-into", '<g transform="scale(4.1666667)" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a2 2 0 0 1 2-2h8"/><path d="m1 8 3-3 3 3"/><path d="M20 16v3a2 2 0 0 1-2 2h-8"/><path d="m17 16 3 3 3-3"/><path d="M15 3h2a3 3 0 0 1 3 3v9"/><path d="M9 21H7a3 3 0 0 1-3-3V9"/></g>');
     addIcon("nf-block-color", '<g transform="scale(4.1666667)" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="16" height="7" rx="1.5"/><path d="M3 7H1m18 0h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-8v3"/><rect x="11" y="16" width="4" height="6" rx="1"/></g>');
     this.unloaded = false;
@@ -1818,8 +1824,20 @@ export default class OperationLikePlugin extends Plugin {
     // The editors registered below are configured from these settings.
     this.editorOptionsKey = editorSensitiveKey(this.settings);
     this.noteStyleOptionsKey = noteStyleKey(this.settings);
-    // The settings tab is intentionally not registered: preferences are fixed.
-    void OperationLikeSettingTab;
+    // Expose the faction palette without enabling the legacy preferences panel.
+    const plugin = this;
+    this.addSettingTab(new class extends PluginSettingTab {
+      display(): void {
+        this.containerEl.empty();
+        new Setting(this.containerEl)
+          .setName("Marathon Faction Colors")
+          .setDesc("Show Marathon faction text and background colors in the color menus.")
+          .addToggle((toggle) => toggle.setValue(plugin.settings.marathonFactionColors).onChange(async (value) => {
+            plugin.settings.marathonFactionColors = value;
+            await plugin.saveSettings();
+          }));
+      }
+    }(this.app, this));
     this.registerEditorExtension(operationLifecycle(this.operations));
     this.registerEvent(this.app.workspace.on("file-open", () => this.operations.check()));
     this.registerEvent(this.app.workspace.on("active-leaf-change", () => this.operations.check()));
@@ -1878,6 +1896,7 @@ export default class OperationLikePlugin extends Plugin {
     this.registerEditorExtension(EditorState.transactionFilter.of(quoteTypingSeam));
     this.registerEditorExtension(makeVisualColumnEditor(this));
     this.registerEditorExtension(makeCalloutIconMenu(this));
+    this.registerEditorExtension(renderedTldrTitleExtension({ cachedFences, fenceAt, calloutHeaderAt, quoteContainerRange }));
     // Highest precedence, deliberately. Obsidian's own Live Preview
     // decorations replace some of the very ranges this plugin presents:
     // the code-fence opener (its language "flair" widget) and any inline
@@ -2410,7 +2429,7 @@ floatingToolbarTools = createFloatingToolbar({
   applyDefaultHighlight, applyTextColor, applyHighlightColor, removeHighlight,
   clearInlineFormatting, formatAcrossLines, getWrapState,
   openLinkPopover, commandHotkey, commandShortcut, isBlockMenuTarget, guard,
-  COLOR_LABELS, PALETTE_COLORS, paletteTint, TABLE_STRUCTURE_ROWS, TABLE_DELETE_ICONS,
+  COLOR_LABELS, PALETTE_COLORS, FACTION_COLORS, addBlockColorItems, paletteTint, TABLE_STRUCTURE_ROWS, TABLE_DELETE_ICONS,
   tableEditRecipe, tableStructureEditEnabled, getTableRange, cachedFences,
   isTableRow, isDelimRow, parseRow, formatTable, tableInsertRowIndex,
   tableInsertRow, tableDeleteRow, tableInsertColumn, tableDeleteColumn,
@@ -2418,7 +2437,7 @@ floatingToolbarTools = createFloatingToolbar({
   cellBgColorAt, setCellBgAt, tableWithBg, tableCellAnchor, cellAt,
   tableCaptionMeta, editBlockCaption, toolbarPaneRect, tableToolbarTop,
   tableToolbarLeft, tableRenderedAsWidget, setIcon, trackMenu, isLivePreviewEditor,
-  enclosingLinkOnLine, enclosingWikiLinkOnLine, segmentsActive, tagBlockMenu,
+  enclosingLinkOnLine, enclosingWikiLinkOnLine, segmentsActive, tagBlockMenu, styleHandleSubmenu,
 });
 
 VisualColumnWidget = createVisualColumnWidget({

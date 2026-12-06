@@ -11,7 +11,7 @@
     "test:callouts": "node tests/callouts/input-rules.cjs && node tests/callouts/editor.cjs",
     "test:columns": "node tests/columns/widths.cjs",
     "test:tabs": "node tests/multitabs/source.cjs && node tests/multitabs/slash.cjs",
-    "test:blocks": "node tests/blocks/menu.cjs",
+    "test:blocks": "node tests/blocks/menu.cjs && node tests/blocks/color-menu-scroll.cjs",
     "test:code-blocks": "node tests/code-blocks/fences.cjs && node tests/code-blocks/editing.cjs && node tests/code-blocks/highlighting.cjs",
     "test:links": "node tests/links/editor-model.cjs && node tests/links/url-paste.cjs && node tests/links/popover-editor.cjs && node tests/links/popover-dom.cjs && node tests/links/suggestions.cjs",
     "test:comments": "node tests/comments/markup.cjs && node tests/comments/controller.cjs",

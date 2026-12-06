@@ -74,7 +74,8 @@ export function createBlockPluginActions(deps: Record<string, any>) {
           plugin.settings.toggleBlocks,
           handle ? (landed: number, span: number, inside: boolean) => handle.landSelection(landed, span, inside) : undefined,
           handle ? () => handle.releaseMenuBlock(block) : undefined,
-          plugin.operations
+          plugin.operations,
+          plugin.settings.marathonFactionColors
         );
       } catch (error) {
         handle?.releaseMenuBlock(block);

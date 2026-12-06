@@ -9,13 +9,14 @@ const source = fs.readFileSync(path.join(project, 'src/app/plugin.ts'), 'utf8') 
 const bundle = esbuild.buildSync({stdin:{contents:source,resolveDir:path.join(project,'src/app'),sourcefile:'app/plugin.ts',loader:'ts'},bundle:true,write:false,platform:'node',format:'cjs',external:['obsidian','@codemirror/view','@codemirror/state','@codemirror/language']});
 const menus = [];
 class FakeItem {
-  constructor() { this.title = ''; }
+  constructor() { this.title = ''; this.dom={style:{},classList:{values:new Set(),add(...names){names.forEach(name=>this.values.add(name));}}}; this.iconEl={style:{},classList:{values:new Set(),add(...names){names.forEach(name=>this.values.add(name));}}}; }
   setTitle(value) { this.title=value; return this; }
-  setIcon() { return this; }
+  setIcon(value) { this.icon=value; return this; }
   setChecked(value) { this.checked=value; return this; }
   setDisabled(value) { this.disabled=value; return this; }
   setWarning() { return this; }
   setIsLabel() { this.label=true; return this; }
+  setSection(value) { this.section=value; return this; }
   onClick(callback) { this.click=callback; return this; }
   setSubmenu() { this.submenu=new FakeMenu(); return this.submenu; }
 }
@@ -55,7 +56,7 @@ assert.equal(imageSizePresets(35).filter(item=>item.percent != null).length,10);
 assert(imageSizePresets(null).slice(0,10).every(item=>item.width===null));
 assert.equal(setImageWidth('![[img.png|alt|480]]',300),'![[img.png|alt|300]]');
 assert.equal(setImageWidth('![alt|480](img.png)',300),'![alt|300](img.png)');
-function open(text, pageWidth = 1000) {
+function open(text, pageWidth = 1000, factionColors = false) {
   const state=EditorState.create({doc:text});
   const actions=[];
   const view={state,dom:{ownerDocument:ownerDoc,closest(){return null;}},contentDOM:{clientWidth:pageWidth,ownerDocument:ownerDoc},dispatch(spec){actions.push(spec);},focus(){}};
@@ -63,7 +64,7 @@ function open(text, pageWidth = 1000) {
   const block=getBlockRange(state.doc,1,fences);
   const app={workspace:{getLeavesOfType(){return [];}},internalPlugins:{getEnabledPluginById(){return null;}}};
   menus.length=0;
-  openBlockMenu(app,view,block,fences,{x:0,y:0},true,true,true);
+  openBlockMenu(app,view,block,fences,{x:0,y:0},true,true,true,undefined,undefined,undefined,factionColors);
   return {root:menus[0],state,view,actions,fences};
 }
 const image=open('![[img.png]]');
@@ -212,3 +213,34 @@ const hotkeys = pluginDefaultHotkeys(true);
 for (const id of ['turn-into-h4', 'turn-into-h5', 'turn-into-h6', 'wrap-into-equation']) {
   assert(!hotkeys.some(entry => entry.id === id));
 }
+
+// Faction options are gated, and write portable text and block background markers.
+const defaultColors = open('example').root.items.find(item => item.title === 'Color').submenu;
+assert(!defaultColors.items.some(item => item.title === 'CyberAcme'));
+const factionText = open('example', 1000, true);
+const factionMenu = factionText.root.items.find(item => item.title === 'Color').submenu;
+const textItems = factionMenu.items.filter(item => item.section === 'nf-color-text');
+const backgroundItems = factionMenu.items.filter(item => item.section === 'nf-color-background');
+assert.equal(textItems.length, backgroundItems.length);
+assert.equal(textItems.length + backgroundItems.length, factionMenu.items.length);
+assert.equal(textItems[0].title, 'Text color');
+assert.equal(backgroundItems[0].title, 'Background color');
+for (const name of ['CyberAcme', 'NuCaloric', 'Traxus', 'MIDA', 'Arachne', 'Sekiguchi Genetics']) {
+  assert(factionMenu.items.some(item => item.title === name));
+  assert.equal(factionMenu.items.filter(item => item.title === name).length, 2);
+}
+const cyberItems = factionMenu.items.filter(item => item.title === 'CyberAcme');
+assert.equal(cyberItems[0].icon, 'baseline');
+assert.equal(cyberItems[0].dom.style.gridColumn, '1');
+assert.equal(cyberItems[1].icon, 'square');
+assert.equal(cyberItems[1].dom.style.gridColumn, '2');
+assert(cyberItems.every(item => item.dom.classList.values.has('is-faction-start')));
+cyberItems[0].click();
+assert.equal(factionText.state.update(factionText.actions[0]).state.doc.toString(), '<span style="color:#C8FF00">example</span>');
+const factionBackground = open('example', 1000, true);
+factionBackground.root.items.find(item => item.title === 'Color').submenu.items.filter(item => item.title === 'Sekiguchi Genetics')[1].click();
+const marked = factionBackground.state.update(factionBackground.actions[0]).state.doc.toString();
+assert.equal(marked, 'example <span class="nf-blk-sekiguchi"></span>');
+const reloaded = open(marked, 1000, true);
+assert.equal(reloaded.root.items.find(item => item.title === 'Color').submenu.items.filter(item => item.title === 'Sekiguchi Genetics')[1].checked, true);
+console.log('Faction block menu gating and color round trips passed.');

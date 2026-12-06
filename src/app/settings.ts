@@ -1,3 +1,4 @@
+import { FACTION_COLORS } from "../features/styles/faction-colors";
 import { COLOR_KEYS, COMPONENT_KEYS, NOTE_STYLE_DEFAULTS } from "../features/styles";
 import type { StyleEnv } from "../features/styles";
 import type { SlashColor } from "../features/slash-commands";
@@ -7,6 +8,7 @@ import type { SlashColor } from "../features/slash-commands";
 /* ------------------------------------------------------------------ */
 
 export interface OperationLikeSettings {
+  marathonFactionColors: boolean;
   dragHandles: boolean;
   slashCommands: boolean;
   floatingToolbar: boolean;
@@ -114,6 +116,7 @@ export interface OperationLikeSettings {
 }
 
 export const DEFAULT_SETTINGS: OperationLikeSettings = {
+  marathonFactionColors: false,
   dragHandles: true,
   slashCommands: true,
   floatingToolbar: true,
@@ -162,10 +165,12 @@ export function loadedSettings(
   data: Record<string, unknown> | null | undefined
 ): { settings: OperationLikeSettings; persist: boolean } {
   const settings = { ...DEFAULT_SETTINGS };
+  if (typeof data?.marathonFactionColors === "boolean") settings.marathonFactionColors = data.marathonFactionColors;
   if (typeof data?.lastTextColor === "string") settings.lastTextColor = data.lastTextColor;
   if (typeof data?.lastHighlightColor === "string") settings.lastHighlightColor = data.lastHighlightColor;
   return { settings: new Proxy(settings, {
     set(target, key, value) {
+      if (key === "marathonFactionColors") target.marathonFactionColors = value === true;
       if (key === "lastTextColor" || key === "lastHighlightColor") {
         target[key] = typeof value === "string" ? value : null;
       }
@@ -280,11 +285,15 @@ const PALETTE_INK: Record<PaletteColor, { hex: string; rgb: string }> = {
 };
 
 export function paletteTextColor(color: PaletteColor | string): string {
+  const faction = FACTION_COLORS.find((entry) => entry.id === color);
+  if (faction) return faction.hex;
   const ink = PALETTE_INK[color as PaletteColor];
   return ink ? `var(--nf-${color}, ${ink.hex})` : `var(--nf-${color})`;
 }
 
 export function paletteTint(color: PaletteColor | string, alpha: number): string {
+  const faction = FACTION_COLORS.find((entry) => entry.id === color);
+  if (faction) return `rgba(${faction.rgb}, ${alpha})`;
   const ink = PALETTE_INK[color as PaletteColor];
   return ink
     ? `rgba(var(--nf-${color}-rgb, ${ink.rgb}), ${alpha})`

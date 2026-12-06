@@ -6,6 +6,11 @@ const { DEFAULT_SETTINGS, loadedSettings, persistedSettings, editorSensitiveKey,
 const loaded = loadedSettings({ lastTextColor: "blue", lastHighlightColor: 7, dragHandles: false });
 assert.equal(loaded.persist, false);
 assert.equal(loaded.settings.dragHandles, DEFAULT_SETTINGS.dragHandles);
+assert.equal(loaded.settings.marathonFactionColors, false);
+loaded.settings.marathonFactionColors = true;
+assert.equal(persistedSettings(loaded.settings, "1.2.3").marathonFactionColors, true);
+assert.equal(loadedSettings({ marathonFactionColors: true }).settings.marathonFactionColors, true);
+assert.equal(loadedSettings({ marathonFactionColors: "true" }).settings.marathonFactionColors, false);
 assert.equal(loaded.settings.lastTextColor, "blue");
 assert.equal(loaded.settings.lastHighlightColor, null);
 loaded.settings.lastTextColor = null;

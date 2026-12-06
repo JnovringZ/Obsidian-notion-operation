@@ -45,6 +45,7 @@ Type `/` in a note to search and insert content without leaving the keyboard. Th
 
 - Select text to show a floating toolbar for common formatting, links, text colors, highlights, and comments. A table toolbar offers actions for the active cell.
 - Apply colors to an entire block from its handle menu or the slash menu. Commands can reapply the last used text or highlight color.
+- Enable **Marathon Faction Colors** in the plugin settings to add six faction colors to the text, highlight, and block color menus. Existing faction-colored content remains visible when the option is turned off.
 - Hide supported Markdown and HTML formatting markers in Live Preview while keeping the source editable. Source mode retains the underlying syntax.
 - Enjoy cleaner rendering for headings, quotes, dividers, tasks, inline code, tables, and Mermaid diagrams. List markers vary with nesting depth.
 

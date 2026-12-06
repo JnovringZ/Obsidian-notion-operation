@@ -50,3 +50,35 @@ assert.equal(nested.inner.textContent, 'TL;DR');
 const mismatch = callout('Tl;dr');
 render('> [!tl;dr]\n\n> [!tl;dr]', [mismatch]);
 assert.equal(mismatch.inner.textContent, 'Tl;dr');
+
+// A renderer can report local section text with absolute note line numbers.
+const local = callout('Tl;dr');
+render('> [!tl;dr]\n> content', [local], 40, 41);
+assert.equal(local.inner.textContent, 'TL;DR');
+const localCustom = callout('Tl;dr');
+render('> [!tl;dr] Tl;dr\n> content', [localCustom], 40, 41);
+assert.equal(localCustom.inner.textContent, 'Tl;dr');
+
+// When Live Preview rebuilds a rendered widget, resolve its source range
+// and preserve any explicit title while correcting the generated one.
+const { Text } = require('@codemirror/state');
+const { fixLiveTldrTitles } = loadTs('src/features/callouts/rendered-title.ts');
+const liveDefault = callout('Tl;dr');
+const liveCustom = callout('Tl;dr');
+const widget = {
+  matches: () => false,
+  querySelector: () => liveDefault,
+  querySelectorAll: () => [liveDefault, liveCustom],
+};
+const liveDoc = Text.of(['before', '', '> [!tl;dr]', '> body', '>', '>> [!tl;dr] Tl;dr', '>> body', '', 'after']);
+const liveView = {
+  state: { doc: liveDoc },
+  contentDOM: { querySelector: () => liveDefault, querySelectorAll: () => [widget] },
+  posAtDOM: () => liveDoc.line(3).from,
+};
+fixLiveTldrTitles(liveView, {
+  cachedFences: scanFences, fenceAt, calloutHeaderAt: model.calloutHeaderAt,
+  quoteContainerRange: (_doc, line) => line === 3 ? { startLine: 3, endLine: 7 } : null,
+});
+assert.equal(liveDefault.inner.textContent, 'TL;DR');
+assert.equal(liveCustom.inner.textContent, 'Tl;dr');

@@ -3,7 +3,6 @@ import { EditorView, ViewPlugin } from "@codemirror/view";
 import type { ViewUpdate } from "@codemirror/view";
 import { EditorState } from "@codemirror/state";
 import type { ColumnAlign, TableEditRecipe } from "../tables";
-import type { SlashColor as PaletteColor } from "../slash-commands";
 
 interface ToolbarAction {
   icon: string; tooltip: string; run: (view: EditorView) => void;
@@ -19,10 +18,10 @@ export function createFloatingToolbar(deps: Record<string, any>) {
   const { t, isDualFormatActive, toggleDualFormat, isUnderlineActive, toggleUnderline,
     toggleWrap, inFenceBody, ariaKeyshortcuts, BLOCK_MENU_OPEN_CLASS, BLOCK_MENU_OPEN_EVENT,
     RESHOW_TOOLBAR_AFTER_ESC, TOOLBAR_HANDLES, currentInlineColor, currentColorCss,
-    paletteChoice, TEXT_COLORS, BG_COLORS, applyDefaultHighlight, applyTextColor,
+    TEXT_COLORS, BG_COLORS, applyDefaultHighlight, applyTextColor,
     applyHighlightColor, removeHighlight, clearInlineFormatting, getWrapState,
     openLinkPopover, commandHotkey, commandShortcut, isBlockMenuTarget, guard,
-    COLOR_LABELS, PALETTE_COLORS, paletteTint, TABLE_STRUCTURE_ROWS, TABLE_DELETE_ICONS,
+    COLOR_LABELS, PALETTE_COLORS, FACTION_COLORS, addBlockColorItems, paletteTint, TABLE_STRUCTURE_ROWS, TABLE_DELETE_ICONS,
     tableEditRecipe, tableStructureEditEnabled, getTableRange, cachedFences, isTableRow,
     isDelimRow, parseRow, formatTable, tableInsertRowIndex, tableInsertRow,
     tableDeleteRow, tableInsertColumn, tableDeleteColumn, tableSetAlignment,
@@ -30,7 +29,7 @@ export function createFloatingToolbar(deps: Record<string, any>) {
     setCellBgAt, tableWithBg, tableCellAnchor, cellAt, tableCaptionMeta,
     editBlockCaption, toolbarPaneRect, tableToolbarTop, tableToolbarLeft,
     tableRenderedAsWidget, setIcon, trackMenu, isLivePreviewEditor,
-    enclosingLinkOnLine, enclosingWikiLinkOnLine, segmentsActive, tagBlockMenu } = deps;
+    enclosingLinkOnLine, enclosingWikiLinkOnLine, segmentsActive, tagBlockMenu, styleHandleSubmenu } = deps;
 const dualFormatAction = (
   icon: string,
   tooltip: string,
@@ -334,6 +333,7 @@ function makeToolbarPlugin(plugin: OperationLikePlugin) {
             if (!btn.disabled) run();
           });
         };
+
         const mkSep = (parent = this.mainRow) => parent.createDiv({ cls: "nf-toolbar-sep" });
 
         for (const action of PRIMARY_TOOLBAR_ACTIONS) {
@@ -342,35 +342,44 @@ function makeToolbarPlugin(plugin: OperationLikePlugin) {
             action.run(this.view);
             this.scheduleShow();
           });
+          btn.style.order = String(action.icon === "strikethrough" ? 7 : ({ bold: 2, italic: 3, underline: 4 } as Record<string, number>)[action.icon]);
           this.buttons.push({ el: btn, action });
         }
-        mkSep(this.mainRow);
 
         // Text color + highlight color open palettes.
         this.colorBtn = mkBtn(this.mainRow, "baseline", t("Text and highlight color"));
-        onPress(this.colorBtn, () => this.togglePalette("color"));
+        onPress(this.colorBtn, () => this.openInlineColorMenu());
         this.bgBtn = mkBtn(this.mainRow, "highlighter", t("Highlight color"), {
           id: "notion-operation:apply-last-highlight-color",
           fallback: "Mod+Shift+H",
         });
-        onPress(this.bgBtn, () => this.togglePalette("bg"));
+        onPress(this.bgBtn, () => this.openInlineColorMenu());
         // Both kinds share the visible color button; keep the background
         // control for the existing command and shortcut plumbing.
         this.bgBtn.style.display = "none";
         // styles.css paints the run's colour as a bar under these two
         // icons (--nf-current-color), which sets them apart from a lit Bold.
+        this.colorBtn.style.order = "1";
         this.colorBtn.addClass("nf-color-btn");
         this.bgBtn.addClass("nf-color-btn");
-        mkSep(this.mainRow);
-
         for (const action of SECONDARY_TOOLBAR_ACTIONS) {
           const btn = mkBtn(this.mainRow, action.icon, action.tooltip, action.shortcut);
           onPress(btn, () => {
             action.run(this.view);
             this.scheduleShow();
           });
+          btn.style.order = "8";
           this.buttons.push({ el: btn, action });
         }
+
+        const equationAction: ToolbarAction = {
+          icon: "nf-inline-equation", tooltip: t("Inline equation"), marker: "$", disabledInCode: true,
+          run: (view) => toggleWrap(view, "$"),
+        };
+        const equationBtn = mkBtn(this.mainRow, equationAction.icon, equationAction.tooltip);
+        equationBtn.style.order = "9";
+        onPress(equationBtn, () => { equationAction.run(this.view); this.scheduleShow(); });
+        this.buttons.push({ el: equationBtn, action: equationAction });
 
         // Link — plugin-bound (the popover needs the operation scope and
         // the workspace to open note links), so it lives here rather than
@@ -385,6 +394,7 @@ function makeToolbarPlugin(plugin: OperationLikePlugin) {
           shortcut: { id: "editor:insert-link", fallback: "Mod+K" },
         };
         const linkBtn = mkBtn(this.mainRow, linkAction.icon, linkAction.tooltip, linkAction.shortcut);
+        linkBtn.style.order = "6";
         onPress(linkBtn, () => {
           linkAction.run(this.view);
           this.scheduleShow();
@@ -402,6 +412,7 @@ function makeToolbarPlugin(plugin: OperationLikePlugin) {
           shortcut: { id: "notion-operation:add-comment", fallback: "Mod+Shift+M" },
         };
         const commentBtn = mkBtn(this.mainRow, commentAction.icon, commentAction.tooltip, commentAction.shortcut);
+        commentBtn.style.order = "10";
         onPress(commentBtn, () => commentAction.run(this.view));
         this.buttons.push({ el: commentBtn, action: commentAction });
 
@@ -409,10 +420,16 @@ function makeToolbarPlugin(plugin: OperationLikePlugin) {
           id: "notion-operation:clear-formatting",
           fallback: "Mod+\\",
         });
+        clearBtn.style.order = "5";
         onPress(clearBtn, () => {
           clearInlineFormatting(this.view);
           this.scheduleShow();
         });
+        // Keep DOM, keyboard navigation, and visual order in agreement.
+        for (const button of Array.from(this.mainRow.querySelectorAll<HTMLButtonElement>("button"))
+          .sort((a, b) => Number(a.style.order || 0) - Number(b.style.order || 0))) {
+          this.mainRow.append(button);
+        }
 
         // A dedicated table row stays compact and discoverable. It appears
         // on a simple cell click (no text selection required), while text
@@ -860,76 +877,31 @@ function makeToolbarPlugin(plugin: OperationLikePlugin) {
           return;
         }
 
-        const pressed = (sw: HTMLButtonElement, active: boolean) => {
-          sw.classList.toggle("is-active", active);
-          sw.setAttribute("aria-pressed", String(active));
-        };
-        for (const kind of ["color", "bg"] as const) {
-          const isText = kind === "color";
-          const section = this.palRow.createDiv({ cls: `nf-palette-section nf-palette-${kind}` });
-          section.createDiv({ cls: "nf-palette-heading", text: t(isText ? "Text color" : "Highlight color") });
-          const row = section.createDiv({ cls: "nf-palette-swatches" });
-          const current = currentInlineColor(this.view.state, kind);
-          const paintSwatch = (sw: HTMLButtonElement, name: PaletteColor) => {
-            const index = PALETTE_COLORS.indexOf(name);
-            if (isText) {
-              sw.setText("A");
-              sw.style.setProperty("--nf-swatch-color", TEXT_COLORS[index]);
-            } else {
-              sw.classList.add("nf-swatch-background");
-              sw.style.setProperty("--nf-swatch-bg", BG_COLORS[index]);
-            }
-          };
-          const last = paletteChoice(
-            isText ? plugin.settings.lastTextColor : plugin.settings.lastHighlightColor, kind
-          );
-          if (last) {
-            const label = last === "default" ? t("Default highlight (==)") : t(COLOR_LABELS[last]);
-            const sw = row.createEl("button", {
-              cls: "nf-swatch nf-swatch-last",
-              attr: { "aria-label": t("Last used: {color}").replace("{color}", label), "data-tooltip-position": "top", type: "button" },
-            });
-            if (last === "default") sw.classList.add("nf-swatch-default");
-            else paintSwatch(sw, last);
-            press(sw, () => { plugin.applyLastColor(this.view, kind); this.scheduleShow(); });
-            row.createDiv({ cls: "nf-toolbar-sep" });
-          }
-          if (!isText) {
-            const def = row.createEl("button", {
-              cls: "nf-swatch nf-swatch-default",
-              attr: { "aria-label": t("Default highlight (==)"), "data-tooltip-position": "top", type: "button" },
-            });
-            pressed(def, current === "default");
-            press(def, () => { applyDefaultHighlight(this.view); plugin.rememberColor("bg", "default"); this.scheduleShow(); });
-          }
-          const colors = isText ? TEXT_COLORS : BG_COLORS;
-          for (const [index, color] of colors.entries()) {
-            const name = PALETTE_COLORS[index];
-            const sw = row.createEl("button", {
-              cls: "nf-swatch",
-              attr: { "aria-label": t(COLOR_LABELS[name]), "data-tooltip-position": "top", type: "button" },
-            });
-            paintSwatch(sw, name);
-            pressed(sw, current === name);
-            press(sw, () => {
-              if (isText) applyTextColor(this.view, color);
-              else applyHighlightColor(this.view, color);
-              plugin.rememberColor(kind, name);
-              this.scheduleShow();
-            });
-          }
-          const off = row.createEl("button", {
-            cls: "nf-swatch nf-swatch-off",
-            attr: { "aria-label": t("Remove color"), "data-tooltip-position": "top", type: "button" },
-          });
-          pressed(off, false);
-          setIcon(off, "ban");
-          press(off, () => {
-            if (isText) applyTextColor(this.view, null);
-            else removeHighlight(this.view);
+      }
+
+      /** Use the same menu and palette as the block handle, applying to text. */
+      openInlineColorMenu(): boolean {
+        if (this.view.state.selection.main.empty) return false;
+        const menu = trackMenu(styleHandleSubmenu(new Menu()));
+        const names = [...PALETTE_COLORS, ...FACTION_COLORS.map((entry: { id: string }) => entry.id)];
+        addBlockColorItems(
+          menu,
+          { text: currentInlineColor(this.view.state, "color"), bg: currentInlineColor(this.view.state, "bg") },
+          { text: true, background: true },
+          (kind: "text" | "bg", name: string | null) => {
+            const index = name == null ? -1 : names.indexOf(name);
+            if (kind === "text") applyTextColor(this.view, index < 0 ? null : TEXT_COLORS[index]);
+            else if (index < 0) removeHighlight(this.view);
+            else applyHighlightColor(this.view, BG_COLORS[index]);
+            if (name != null && index >= 0) plugin.rememberColor(kind === "text" ? "color" : "bg", name);
             this.scheduleShow();
-          });
-        }
+          },
+          plugin.settings.marathonFactionColors,
+          () => { applyDefaultHighlight(this.view); plugin.rememberColor("bg", "default"); this.scheduleShow(); }
+        );
+        const rect = this.colorBtn.getBoundingClientRect();
+        menu.showAtPosition({ x: rect.left, y: rect.bottom + 4 }, this.doc);
+        return true;
       }
 
       /** Screen rect of the selection. Falls back to the DOM selection when
@@ -1054,7 +1026,7 @@ function makeToolbarPlugin(plugin: OperationLikePlugin) {
         if (sel.empty && !target) return this.hide();
         if (!this.ownsSelection()) return this.hide();
         if (!this.selRect()) return this.hide();
-        this.mainRow.style.display = sel.empty ? "none" : "flex";
+        this.mainRow.style.display = sel.empty ? "none" : "grid";
         this.tableRow.style.display = target ? "flex" : "none";
         // Light up buttons whose format is already applied. Inline code and
         // links make no sense inside a fenced code block — gray them out.
@@ -1174,10 +1146,8 @@ function makeToolbarPlugin(plugin: OperationLikePlugin) {
         if (this.view.state.selection.main.empty) return false;
         this.maybeShow();
         if (this.toolbar.style.display === "none" || this.mainRow.style.display === "none") return false;
-        if (this.palMode !== "color" && this.palMode !== "bg") this.togglePalette(mode);
-        const swatch = this.palRow.querySelector<HTMLButtonElement>(`.nf-palette-${mode} button:not(:disabled)`);
-        swatch?.focus();
-        return swatch != null;
+        void mode;
+        return this.openInlineColorMenu();
       }
 
       destroy() {

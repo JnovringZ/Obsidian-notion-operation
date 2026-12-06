@@ -3,12 +3,14 @@ import { EditorView } from "@codemirror/view";
 import type { Text } from "@codemirror/state";
 import type { BlockRange } from "../blocks/model";
 import type { EditorOperationScope } from "../../shared/editor/operation-scope";
-import type { SlashColor as PaletteColor } from "../slash-commands";
+import type { BlockHue as PaletteColor } from "./color";
+import { FACTION_COLORS } from "../styles/faction-colors";
 import type { FenceRange } from "../columns/types";
+import { installColorMenuPointerScroll } from "./color-menu-scroll";
 
 export function createBlockPageActions(deps: Record<string, any>) {
   const { RE_BLANK, RE_LIST_MARKER, PALETTE_COLORS,
-    COLOR_LABEL_KEYS, paletteTextColor, paletteForCss, TEXT_COLORS,
+    COLOR_LABEL_KEYS, paletteTextColor, paletteForCss,
     fenceAt, isTableRow, parseCalloutHeader, blockColorSupport, currentBlockColors,
     blockTextColorChanges, setBlockBgMarker, findBlockBgMarker, innerBlockAt,
     t, inColumnEditor, toggleTitleFromLine, dedentLines, sourcePathForEditorView, cachedFences,
@@ -84,50 +86,78 @@ function blockColorChanges(
   return text === first.text ? [] : [{ from: first.from, to: first.to, insert: text }];
 }
 
-/**
- * The Text color / Background color rows of a colour menu: a label, the
- * nine palette colours and Default for each kind `target` allows, the
- * current value checked. The labels carry the meaning on their own (a
- * native menu drops the swatches); styles.css fills the circles and
- * squares of a DOM menu.
- */
+/** Populate a shared two-column palette for block and text selection menus. */
 function addBlockColorItems(
   menu: Menu,
-  current: { text: PaletteColor | null; bg: PaletteColor | null },
+  current: { text: string | null; bg: string | null },
   target: { text: boolean; background: boolean },
-  apply: (kind: "text" | "bg", color: PaletteColor | null) => void
+  apply: (kind: "text" | "bg", color: PaletteColor | null) => void,
+  showFactionColors = false,
+  defaultHighlight?: () => void
 ) {
-  const swatch = (item: MenuItem, color: string, bg: boolean) => {
-    const iconEl = (item as unknown as { iconEl?: HTMLElement }).iconEl;
-    if (!iconEl) return;
-    iconEl.style.color = color;
-    iconEl.classList.add("nf-menu-swatch");
-    if (bg) iconEl.classList.add("is-bg");
-  };
+  const root = (menu as unknown as { dom?: HTMLElement }).dom;
+  root?.classList.add("nf-color-menu");
+  if (root) installColorMenuPointerScroll(root);
+  const twoColumns = target.text && target.background;
   const section = (kind: "text" | "bg") => {
     const bg = kind === "bg";
-    menu.addItem((item) => item.setTitle(t(bg ? "Background color" : "Text color")).setIsLabel(true));
-    (PALETTE_COLORS as readonly PaletteColor[]).forEach((color: PaletteColor, i: number) => {
+    const column = twoColumns && bg ? 2 : 1;
+    let row = 1;
+    const place = (item: MenuItem, factionStart = false) => {
+      // Separate sections become separate menu-group elements when Obsidian
+      // sorts the menu, giving each column its own scroll container.
+      item.setSection(bg ? "nf-color-background" : "nf-color-text");
+      const internal = item as unknown as { dom?: HTMLElement; iconEl?: HTMLElement };
+      const element = internal.dom ?? internal.iconEl?.closest<HTMLElement>(".menu-item");
+      if (!element) return;
+      element.classList.add("nf-color-menu-item");
+      if (bg) element.classList.add("is-background-column");
+      if (factionStart) element.classList.add("is-faction-start");
+      element.style.gridColumn = String(column);
+      element.style.gridRow = String(row);
+    };
+    menu.addItem((item) => {
+      item.setTitle(t(bg ? "Background color" : "Text color")).setIsLabel(true);
+      place(item);
+    });
+    row++;
+    const colorItem = (color: PaletteColor, name: string, css: string, factionStart = false) => {
       menu.addItem((item) => {
-        const name = t(COLOR_LABEL_KEYS[color]);
-        item
-          .setTitle(bg ? t("{color} background").replace("{color}", () => name) : name)
-          .setIcon(bg ? "square" : "circle")
+        item.setTitle(name)
+          .setIcon(bg ? "square" : "baseline")
           .setChecked(current[kind] === color)
           .onClick(() => apply(kind, color));
-        swatch(item, bg ? `rgb(var(--nf-${color}-rgb))` : TEXT_COLORS[i], bg);
+        const icon = (item as unknown as { iconEl?: HTMLElement }).iconEl;
+        if (icon) {
+          icon.style.color = css;
+          icon.classList.add("nf-menu-swatch", bg ? "is-bg" : "is-text");
+        }
+        place(item, factionStart);
       });
-    });
-    menu.addItem((item) =>
-      item
-        .setTitle(t("Default"))
-        .setIcon("ban")
+      row++;
+    };
+    for (const color of PALETTE_COLORS as readonly PaletteColor[]) {
+      colorItem(color, t(COLOR_LABEL_KEYS[color]), bg ? `rgb(var(--nf-${color}-rgb))` : paletteTextColor(color));
+    }
+    if (showFactionColors) {
+      FACTION_COLORS.forEach((color, index) => colorItem(color.id, color.name, color.hex, index === 0));
+    }
+    menu.addItem((item) => {
+      item.setTitle(t("Default")).setIcon("ban")
         .setChecked(current[kind] == null)
-        .onClick(() => apply(kind, null))
-    );
+        .onClick(() => apply(kind, null));
+      place(item);
+    });
+    if (bg && defaultHighlight) {
+      row++;
+      menu.addItem((item) => {
+        item.setTitle(t("Default highlight (==)")).setIcon("highlighter")
+          .setChecked(current.bg === "default").onClick(defaultHighlight);
+        place(item);
+      });
+    }
   };
   if (target.text) section("text");
-  if (target.text && target.background) menu.addSeparator();
   if (target.background) section("bg");
 }
 

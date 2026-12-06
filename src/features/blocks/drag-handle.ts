@@ -1352,7 +1352,8 @@ export function createDragHandleExtension(plugin: DragHandleHost, dependencies: 
             if (kept.length === 0) return;
             this.asSelfEdit(() => this.view.dispatch({ changes: kept, userEvent: "input.block-color" }));
             this.scheduleSelectionRender();
-          }
+          },
+          plugin.settings.marathonFactionColors
         );
         const rect = button.getBoundingClientRect();
         menu.showAtPosition({ x: rect.left, y: rect.bottom + 2 }, this.ownerDocument);
@@ -2595,7 +2596,8 @@ export function createDragHandleExtension(plugin: DragHandleHost, dependencies: 
             plugin.settings.toggleBlocks,
             (landed: number, span: number, inside: boolean) => this.landSelection(landed, span, inside),
             () => this.releaseMenuBlock(block),
-            plugin.operations
+            plugin.operations,
+            plugin.settings.marathonFactionColors
           );
         } catch (err) {
           // No menu will ever close to release it: hovering must not stay

@@ -25,6 +25,11 @@ assert.deepEqual(dispatched[0].changes, [
   { from: 4, insert: "**" },
 ]);
 
+const equationDispatches = [];
+toggleWrap({ state: state("x+1", 0, 3), dispatch(spec) { equationDispatches.push(spec); } }, "$", undefined, () => false);
+assert.deepEqual(equationDispatches[0].changes, [{ from: 0, insert: "$" }, { from: 3, insert: "$" }]);
+assert.equal(getWrapState(state("$x+1$", 1, 4), "$"), "outside");
+
 let wrapped = false;
 const dual = createDualFormatTools({
   inFenceBody: () => false,

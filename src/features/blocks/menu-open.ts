@@ -29,7 +29,8 @@ export function openBlockMenu(
   onHide?: () => void,
   /** The plugin's operation scope: Turn into page leaves the block alone
    *  when the note changes while the new page is written. */
-  operations?: EditorOperationScope
+  operations?: EditorOperationScope,
+  factionColorsEnabled = false
 ) {
   const doc = view.state.doc;
   const blockText = doc.sliceString(
@@ -383,14 +384,14 @@ export function openBlockMenu(
       item.setTitle(deps.t("Color")).setIcon("nf-block-color");
       const withSub = item as unknown as { setSubmenu?: () => Menu };
       if (typeof withSub.setSubmenu === "function") {
-        deps.addBlockColorItems(deps.styleHandleSubmenu(withSub.setSubmenu()), current, colorTarget, apply);
+        deps.addBlockColorItems(deps.styleHandleSubmenu(withSub.setSubmenu()), current, colorTarget, apply, factionColorsEnabled);
       } else {
         // No submenus: the row becomes the label, the colours follow.
         item.setIsLabel(true);
         inline = true;
       }
     });
-    if (inline) deps.addBlockColorItems(menu, current, colorTarget, apply);
+    if (inline) deps.addBlockColorItems(menu, current, colorTarget, apply, factionColorsEnabled);
   }
   // Existing column rows retain their own structural controls; converting
   // an ordinary block to columns is available from the slash menu and drag.

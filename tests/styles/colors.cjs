@@ -48,4 +48,23 @@ assert.equal(inline.withMathColorClass("x", "color", "red"), "\\class{mjx-nf-red
 assert.equal(inline.withMathColorClass("x", "bg", "blue"), "\\class{mjx-nfbg-blue}{x}");
 assert.equal(inline.withMathColorClass("\\class{mjx-nf-red}{x}", "color", null), "x");
 
+const settings = loadTs("src/app/settings.ts", { obsidian: {} });
+const factions = loadTs("src/features/styles/faction-colors.ts").FACTION_COLORS;
+for (const faction of factions) {
+  assert.equal(settings.paletteTextColor(faction.id), faction.hex);
+  assert.equal(settings.paletteTint(faction.id, 0.18), `rgba(${faction.rgb}, 0.18)`);
+}
+const factionInline = createInlineColorTools({
+  paletteColors: factions.map(({ id }) => id),
+  paletteTextColor: settings.paletteTextColor,
+  paletteTint: settings.paletteTint,
+  formatAcrossLines: () => false, getWrapState: () => "none", toggleWrap() {},
+  selectionTouchesHtmlPair: () => false, convertAdjacentMarkersToTags() {}, selectionOutOfTags: () => false,
+});
+for (const faction of factions) {
+  assert.equal(factionInline.paletteForCss(faction.hex), faction.id);
+  assert.equal(factionInline.paletteChoice(faction.id, "color"), faction.id);
+  assert.equal(factionInline.withMathColorClass("x", "color", faction.id), `\\class{mjx-nf-${faction.id}}{x}`);
+}
+
 console.log("Style migrations, color selection, and math color encoding passed.");
