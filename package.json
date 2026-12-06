@@ -1,0 +1,44 @@
+{
+  "name": "notion-operation",
+  "version": "1.0.0",
+  "description": "Notion-style editing for Obsidian: drag-and-drop blocks, table editing, slash commands, floating toolbar with colors, cleaner WYSIWYG. English.",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --external:obsidian --external:@codemirror/view --external:@codemirror/state --external:@codemirror/language --format=cjs --target=es2020 --outfile=main.js",
+    "build:release": "npm run build && node scripts/package-release.cjs",
+    "typecheck": "tsc -noEmit",
+    "test": "npm run typecheck && npm run test:blocks && npm run test:callouts && npm run test:columns && npm run test:tabs && npm run test:tables && npm run test:code-blocks && npm run test:links && npm run test:comments && npm run test:toc && npm run test:settings && npm run test:page-style && npm run test:styles && npm run test:release",
+    "test:tables": "node tests/tables/paste.cjs && node tests/tables/plugin-editor.cjs && node tests/tables/operations.cjs",
+    "test:callouts": "node tests/callouts/input-rules.cjs && node tests/callouts/editor.cjs",
+    "test:columns": "node tests/columns/widths.cjs",
+    "test:tabs": "node tests/multitabs/source.cjs && node tests/multitabs/slash.cjs",
+    "test:blocks": "node tests/blocks/menu.cjs",
+    "test:code-blocks": "node tests/code-blocks/fences.cjs && node tests/code-blocks/editing.cjs && node tests/code-blocks/highlighting.cjs",
+    "test:links": "node tests/links/editor-model.cjs && node tests/links/url-paste.cjs && node tests/links/popover-editor.cjs && node tests/links/popover-dom.cjs && node tests/links/suggestions.cjs",
+    "test:comments": "node tests/comments/markup.cjs && node tests/comments/controller.cjs",
+    "test:toc": "node tests/toc/model.cjs",
+    "test:settings": "node tests/settings/persistence.cjs",
+    "test:page-style": "node tests/page-style/styles.cjs",
+    "test:styles": "node tests/styles/formatting.cjs && node tests/styles/toolbar-layout.cjs && node tests/styles/colors.cjs",
+    "test:release": "node tests/release/package.cjs"
+  },
+  "keywords": [
+    "obsidian",
+    "obsidian-plugin",
+    "notion",
+    "drag-and-drop",
+    "slash-commands"
+  ],
+  "author": "JnovringZ",
+  "license": "MIT",
+  "devDependencies": {
+    "@codemirror/autocomplete": "^6.20.3",
+    "@codemirror/lang-markdown": "^6.5.2",
+    "@codemirror/language": "^6.12.4",
+    "@codemirror/state": "^6.7.1",
+    "@codemirror/view": "^6.43.6",
+    "@lezer/markdown": "^1.7.1",
+    "esbuild": "^0.28.1",
+    "obsidian": "^1.13.1",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,9 @@
+# Dependencies
+/node_modules/
+
+# Generated build and release files
+/main.js
+/dist/
+
+# Operating system noise
+.DS_Store

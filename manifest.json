@@ -1,0 +1,9 @@
+{
+  "id": "notion-operation",
+  "name": "Notion Operation",
+  "version": "0.1.0",
+  "minAppVersion": "1.15.1",
+  "description": "This is a plugin that uses a Notion-like operational logic in Obsidian",
+  "author": "KIIA KOKO",
+  "isDesktopOnly": true
+}
