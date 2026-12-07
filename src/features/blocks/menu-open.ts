@@ -3,6 +3,7 @@ import type { EditorOperationScope } from "../../shared/editor/operation-scope";
 import type { EditorView } from "@codemirror/view";
 import type { BlockRange } from "./model";
 import type { BlockWrapKind } from "./operations";
+import { fenceLineParts } from "../code-blocks/fence-model";
 export type PaletteColor = string;
 export type ColumnAlign = "left" | "center" | "right" | "none";
 export type TableEditRecipe = { edit: (text: string, row: number, col: number) => string; target: (row: number, col: number, oldText: string, newText: string) => {row:number;col:number} };
@@ -191,8 +192,9 @@ export function openBlockMenu(
 
   if (blockFence) {
     const meta = deps.codeCaptionMeta(doc, blockFence);
-    addLabel(isTabs ? "Tabs" : "Code block");
-    if (!isTabs) menu.addItem((item: MenuItem) =>
+    const isHtmlEmbed = /^html-embed(?:[ \t]|$)/i.test(fenceLineParts(firstText)?.info.trimStart() ?? "");
+    addLabel(isTabs ? "Tabs" : isHtmlEmbed ? "HTML" : "Code block");
+    if (!isTabs && !isHtmlEmbed) menu.addItem((item: MenuItem) =>
       item
         .setTitle(deps.t(meta?.collapsed ? "Expand code block" : "Collapse code block"))
         .setIcon(meta?.collapsed ? "chevron-down" : "chevron-right")

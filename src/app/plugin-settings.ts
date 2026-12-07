@@ -139,9 +139,13 @@ export function createPluginSettingsController(deps: Record<string, any>) {
 
   function persistSettings(plugin: any): Promise<void> {
     const state = persistedSettings(plugin.settings, plugin.manifest.version);
+    const savedData = { ...plugin.savedData };
+    delete savedData.htmlEmbedHeight;
+    delete savedData.browserEmbedHeight;
     return plugin.saveData({
       ...state,
-      ...plugin.savedData,
+      ...savedData,
+      htmlEmbed: state.htmlEmbed,
       marathonFactionColors: state.marathonFactionColors,
       lastTextColor: state.lastTextColor,
       lastHighlightColor: state.lastHighlightColor,

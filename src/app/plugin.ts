@@ -1,4 +1,5 @@
 import MultitabsFeature from "../features/multitabs";
+import { registerHtmlEmbeds } from "../features/html-embed";
 import {
   App,
   Component,
@@ -1820,6 +1821,7 @@ export default class OperationLikePlugin extends Plugin {
     this.addCommand = (command: Command) =>
       addCommand(guardPopoverCommand(command, (editor) => this.cardHasFocus(editor)));
     await this.loadSettings();
+    const htmlEmbeds = registerHtmlEmbeds(this);
     this.addChild(new MultitabsFeature(this, (host, prepare) => multitabsSlashExtensions(this, host, prepare)));
     // The editors registered below are configured from these settings.
     this.editorOptionsKey = editorSensitiveKey(this.settings);
@@ -1829,6 +1831,16 @@ export default class OperationLikePlugin extends Plugin {
     this.addSettingTab(new class extends PluginSettingTab {
       display(): void {
         this.containerEl.empty();
+        new Setting(this.containerEl)
+          .setName("HTML Embed")
+          .setDesc("Display interactive webpages in HTML Embed blocks.")
+          .addToggle((toggle) => toggle
+            .setValue(plugin.settings.htmlEmbed)
+            .onChange(async (value) => {
+              plugin.settings.htmlEmbed = value;
+              htmlEmbeds.refresh();
+              await plugin.saveSettings();
+            }));
         new Setting(this.containerEl)
           .setName("Marathon Faction Colors")
           .setDesc("Show Marathon faction text and background colors in the color menus.")

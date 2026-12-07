@@ -37,6 +37,7 @@ Type `/` in a note to search and insert content without leaving the keyboard. Th
 - Text, headings, bulleted and numbered lists, to-dos, quotes, dividers, callouts, and toggles.
 - Tables, two- or three-column layouts, tabs, code blocks, and a table of contents.
 - Inline and block equations, Mermaid diagrams, images or embeds, videos, and internal links.
+- Interactive HTML webpages with `/html-embed` or `/网页`.
 - The current date or time, yesterday, and tomorrow.
 - Block text and background colors, such as `/red` and `/blue background`.
 - Templates from Obsidian's core Templates plugin when available.
@@ -88,6 +89,20 @@ Content for the second tab.
 - Enter preserves indentation, Backspace removes an indentation level at the start of code, and an unfinished opening fence can be automatically closed.
 - Press `Cmd/Ctrl+Shift+Enter` to exit a code block below it. Code blocks can also have captions.
 - Insert Mermaid diagram blocks from the slash menu and view their rendered diagrams.
+
+### Web embeds
+
+Insert a webpage with `/html-embed`, `/网页`, or the **Insert HTML Embed** command. The URL-only form remains valid:
+
+````markdown
+```html-embed
+https://example.com
+width: 600
+height: 400
+```
+````
+
+Drag the right or bottom edge to resize one dimension, or drag the bottom-right corner to resize both. The dimensions are saved in the note; press Escape while dragging to cancel. Without explicit dimensions, the block fills the available width and is 500 pixels high. HTML Embed can be enabled or disabled in plugin settings. Some websites may not load inside Obsidian. If another HTML embed plugin is installed, disable it to avoid both plugins registering the same `html-embed` block.
 
 ### Links
 

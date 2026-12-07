@@ -5,7 +5,7 @@ import type { TabEdit } from "./source";
 export type SaveBlockSettings = (options: MultitabsConfig | TabEdit) => Promise<void>;
 
 export const INTERACTIVE_SELECTOR =
-	'a, audio, button, iframe, input, label, select, summary, textarea, video, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"]), [role="button"], [role="checkbox"], [role="link"], [role="menuitem"], [role="switch"]';
+	'a, audio, button, iframe, webview, .nf-html-embed, input, label, select, summary, textarea, video, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"]), [role="button"], [role="checkbox"], [role="link"], [role="menuitem"], [role="switch"]';
 
 const fields = [
 	["Overflow", "layout", [["one", "Scroll — one row"], ["multi", "Wrap — multiple rows"]]],

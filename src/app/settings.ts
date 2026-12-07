@@ -8,6 +8,7 @@ import type { SlashColor } from "../features/slash-commands";
 /* ------------------------------------------------------------------ */
 
 export interface OperationLikeSettings {
+  htmlEmbed: boolean;
   marathonFactionColors: boolean;
   dragHandles: boolean;
   slashCommands: boolean;
@@ -116,6 +117,7 @@ export interface OperationLikeSettings {
 }
 
 export const DEFAULT_SETTINGS: OperationLikeSettings = {
+  htmlEmbed: true,
   marathonFactionColors: false,
   dragHandles: true,
   slashCommands: true,
@@ -159,17 +161,19 @@ const SETTINGS_STATE_KEYS: ReadonlySet<keyof OperationLikeSettings> = new Set([
   "styleSchema",
 ]);
 
-/** Preferences are fixed at their defaults. The last-used colors are
+/** Most preferences are fixed at their defaults. The last-used colors are
  * editing history, so those can still be remembered between sessions. */
 export function loadedSettings(
   data: Record<string, unknown> | null | undefined
 ): { settings: OperationLikeSettings; persist: boolean } {
   const settings = { ...DEFAULT_SETTINGS };
+  if (typeof data?.htmlEmbed === "boolean") settings.htmlEmbed = data.htmlEmbed;
   if (typeof data?.marathonFactionColors === "boolean") settings.marathonFactionColors = data.marathonFactionColors;
   if (typeof data?.lastTextColor === "string") settings.lastTextColor = data.lastTextColor;
   if (typeof data?.lastHighlightColor === "string") settings.lastHighlightColor = data.lastHighlightColor;
   return { settings: new Proxy(settings, {
     set(target, key, value) {
+      if (key === "htmlEmbed") target.htmlEmbed = value === true;
       if (key === "marathonFactionColors") target.marathonFactionColors = value === true;
       if (key === "lastTextColor" || key === "lastHighlightColor") {
         target[key] = typeof value === "string" ? value : null;
@@ -206,6 +210,7 @@ const NOTE_STYLE_KEYS: ReadonlySet<string> = new Set([
  * `workspace.updateOptions()`, which reconfigures every open editor.
  */
 const LIVE_SETTING_KEYS: ReadonlySet<string> = new Set([
+  "htmlEmbed",
   "lastTextColor",
   "lastHighlightColor",
   "styleSchema",

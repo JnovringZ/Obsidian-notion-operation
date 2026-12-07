@@ -14,7 +14,7 @@ export interface SlashSearchEntry {
    * fixed keywords would otherwise answer every fragment of "template", such as /em, /lat or /pla). */
   minTier?: number;
 }
-interface Features { columnLayout: boolean; toggleBlocks: boolean }
+interface Features { columnLayout: boolean; toggleBlocks: boolean; htmlEmbed?: boolean }
 
 /** A match at this tier or above is deliberate: an id, name, keyword or pinyin prefix. */
 export const SLASH_STRONG_TIER = 80;
@@ -23,6 +23,7 @@ export const SLASH_FUZZY_TIER = 40;
 
 export function slashCommandEnabled(command: Pick<SlashSearchEntry, "id">, features: Features): boolean {
   if (command.id === "toggle") return features.toggleBlocks !== false;
+  if (command.id === "html-embed") return features.htmlEmbed !== false;
   if (command.id.startsWith("cols")) return features.columnLayout !== false;
   return true;
 }

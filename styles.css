@@ -4559,3 +4559,28 @@ body:has(.multitabs:hover) .tooltip { display: none !important; }
   stroke: currentColor;
 }
 .menu.nf-color-menu .nf-menu-swatch.is-text svg { stroke: currentColor; }
+
+/* Interactive webpage blocks */
+.nf-html-embed {
+  position: relative;
+  max-width: 100%;
+  min-height: 40px;
+  background: var(--background-secondary);
+}
+.nf-html-embed-webview { display: inline-flex; width: 100%; height: 100%; border: 0; }
+.nf-html-embed-status {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--text-muted); background: var(--background-secondary); pointer-events: none;
+}
+.nf-html-embed-status[hidden] { display: none; }
+.nf-html-embed-resize { position: absolute; z-index: 2; touch-action: none; }
+.nf-html-embed-resize-width { top: 0; right: 0; bottom: 12px; width: 8px; cursor: ew-resize; }
+.nf-html-embed-resize-height { bottom: 0; left: 0; right: 12px; height: 8px; cursor: ns-resize; }
+.nf-html-embed-resize-both { right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+.nf-html-embed:hover .nf-html-embed-resize-both { border-right: 2px solid var(--text-muted); border-bottom: 2px solid var(--text-muted); }
+.nf-html-embed-drag-overlay { position: absolute; inset: 0; z-index: 3; cursor: inherit; }
+.nf-html-embed-resize-readout {
+  position: absolute; right: 12px; bottom: 12px; padding: 3px 7px; border-radius: 4px;
+  color: var(--text-on-accent); background: var(--interactive-accent); font-size: var(--font-ui-smaller);
+  pointer-events: none;
+}
